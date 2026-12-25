@@ -6,14 +6,17 @@ For a checked-out development or deployment copy, update only with a clean worki
 
 ```bash
 git status --short
+# Stop if there are any local changes.
+git switch main
 git fetch origin
 git pull --ff-only origin main
 ```
 
-Build the release APK before distributing it:
+Use JDK 17, Android SDK (matching the app's declared compile SDK), and Gradle 9.6.0 on `PATH`, matching the checked-in CI workflow. No Gradle wrapper is present. Build and lint before evaluating the unsigned APK for controlled testing:
 
 ```bash
-gradle --no-daemon :app:assembleRelease
+gradle --no-daemon --stacktrace :app:lint
+gradle --no-daemon --stacktrace :app:assembleRelease
 ```
 
 The GitHub Actions workflow also builds the release APK on every push to `main` and uploads the APK as a workflow artifact.
@@ -29,10 +32,10 @@ git rev-parse HEAD
 If the updated revision fails validation, return to the last known-good commit explicitly:
 
 ```bash
-git reset --hard <known-good-commit>
+git switch --detach <known-good-commit>
 ```
 
-Do not use this reset in a working tree containing uncommitted changes.
+Use only a clean checkout. This leaves `main` and its history intact; return to the branch with `git switch main` when ready. Rebuild the known-good APK, but do not uninstall a working app to bypass signing/version checks.
 
 ## Automatic updates
 
