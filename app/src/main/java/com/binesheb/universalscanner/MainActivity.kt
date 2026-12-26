@@ -40,7 +40,17 @@ class MainActivity : AppCompatActivity() {
         val root = FrameLayout(this)
         val previewView = PreviewView(this)
         root.addView(previewView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        status = TextView(this).apply { text = "Starting scanner…"; textSize = 20f; setPadding(32, 32, 32, 32); setBackgroundColor(0xCC101010.toInt()); setTextColor(0xFFFFFFFF.toInt()) }
+        status = TextView(this).apply {
+            text = "Starting scanner…"
+            textSize = 20f
+            val padding = android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP,
+                16f, resources.displayMetrics
+            ).toInt()
+            setPadding(padding, padding, padding, padding)
+            setBackgroundColor(0xCC101010.toInt())
+            setTextColor(0xFFFFFFFF.toInt())
+        }
         root.addView(status, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { gravity = android.view.Gravity.BOTTOM })
         setContentView(root)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera(previewView) else requestCamera.launch(Manifest.permission.CAMERA)
