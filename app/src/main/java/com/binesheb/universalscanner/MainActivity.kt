@@ -86,7 +86,7 @@ class MainActivity : AppCompatActivity() {
     private fun findPreviewView(): PreviewView? = (findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0) as? FrameLayout)?.getChildAt(0) as? PreviewView
 
     private fun accept(value: String) {
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (value == lastValue && now - lastAcceptedAt < 1500) return
         lastValue = value; lastAcceptedAt = now; count++
         runOnUiThread { status.text = "SCAN $count\n$value" }
