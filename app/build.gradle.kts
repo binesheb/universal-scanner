@@ -19,6 +19,18 @@ android {
         versionName = "1.0.2"
     }
 
+    val signingValues = listOf("US_KEYSTORE_PATH", "US_KEYSTORE_PASSWORD", "US_KEY_ALIAS", "US_KEY_PASSWORD").map { System.getenv(it) }
+    if (signingValues.any { it != null }) {
+        require(signingValues.all { !it.isNullOrBlank() }) { "Incomplete release signing configuration" }
+        val releaseKey = signingConfigs.create("ownerRelease") {
+            storeFile = file(signingValues[0]!!)
+            storePassword = signingValues[1]
+            keyAlias = signingValues[2]
+            keyPassword = signingValues[3]
+        }
+        buildTypes.getByName("release").signingConfig = releaseKey
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
