@@ -70,6 +70,7 @@ Statuses: **NOT ASSESSED, OPEN, PLANNED, IN PROGRESS, BLOCKED, FIXED—UNVERIFIE
 | SEC-001 | Threat model and security assessment | High | NOT ASSESSED | Threat model and mapped tests |
 | QA-001 | Automated quality/security gates | High | NOT ASSESSED | Passing CI reports |
 | OPS-001 | Deployment, rollback and recovery validation | High | NOT ASSESSED | Rehearsal or justified N/A |
+| US-UPD-001 | Adopt PDS-11 Android in-app updater: establish an owner-approved signed, versioned GitHub Release channel; then add update check, progress, verification and Android installer consent in separately approved blocks. Preserve current v1.0.2 history and data. | High | PLANNED | UPDATE.md and README confirm unsigned build artifacts only; require increasing versionCode, package/signature and trusted SHA-256/provenance checks, interrupted/invalid APK rejection and successful data-preserving upgrade on a test device before distribution. |
 
 Record every finding with severity, confidence, path/line, evidence, impact, standard mapping, remediation, verification, dependencies, known owner and residual risk.
 
