@@ -5,8 +5,9 @@ if [[ $# != 3 || ! -f $1 || ! $2 =~ ^[[:xdigit:]]{64}$ || ! $3 =~ ^[1-9][0-9]*$ 
     exit 1
 fi
 apk=$(realpath -- "$1")
-certs=$(apksigner verify -Werr --print-certs "$apk")
-digest=$(printf '%s\n' "$certs" | sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p')
+certs=$(apksigner verify -Werr --verbose --print-certs "$apk")
+[[ "$(printf '%s\n' "$certs" | sed -nE 's/^Number of signers: ([0-9]+)$/\1/p')" == 1 ]] || { echo "Expected exactly one signer" >&2; exit 1; }
+digest=$(printf '%s\n' "$certs" | sed -nE 's/^(Signer #[0-9]+|V2 Signer:) certificate SHA-256 digest: ([[:xdigit:]]{64})$/\2/p')
 [[ "${digest,,}" == "${2,,}" ]] || { echo "Unexpected signing certificate" >&2; exit 1; }
 package=$(apkanalyzer manifest application-id "$apk")
 [[ "$package" == "com.binesheb.universalscanner" ]] || { echo "Unexpected app ID" >&2; exit 1; }
