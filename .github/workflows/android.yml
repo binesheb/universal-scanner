@@ -69,3 +69,22 @@ jobs:
             app/build/outputs/apk/release/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
+      - name: Verify disposable signed release build (not distributed)
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf -- "$work"' EXIT
+          export US_KEYSTORE_PATH="$work/test.p12"
+          export US_KEYSTORE_PASSWORD="disposable-ci-only"
+          export US_KEY_ALIAS="test"
+          export US_KEY_PASSWORD="$US_KEYSTORE_PASSWORD"
+          keytool -genkeypair -storetype PKCS12 -keystore "$US_KEYSTORE_PATH" -storepass "$US_KEYSTORE_PASSWORD" -alias "$US_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 -dname "CN=CI Test Only"
+          digest="$(keytool -exportcert -keystore "$US_KEYSTORE_PATH" -storepass "$US_KEYSTORE_PASSWORD" -alias "$US_KEY_ALIAS" | sha256sum | cut -d' ' -f1)"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK not configured}}"
+          signer="$(find "$sdk/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          analyzer="$(find "$sdk/cmdline-tools" -type f -name apkanalyzer | sort -V | tail -n 1)"
+          test -n "$signer" && test -n "$analyzer"
+          export PATH="$(dirname "$signer"):$(dirname "$analyzer"):$PATH"
+          gradle --no-daemon --stacktrace :app:assembleRelease
+          version="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*$/\1/p' app/build.gradle.kts)"
+          bash scripts/verify-release-apk.sh app/build/outputs/apk/release/app-release.apk "$digest" "$version"
