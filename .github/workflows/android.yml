@@ -87,4 +87,7 @@ jobs:
           export PATH="$(dirname "$signer"):$(dirname "$analyzer"):$PATH"
           gradle --no-daemon --stacktrace :app:assembleRelease
           version="$(sed -nE 's/^[[:space:]]*versionCode[[:space:]]*=[[:space:]]*([0-9]+).*$/\1/p' app/build.gradle.kts)"
+          printf 'Expected disposable certificate SHA-256: %s\n' "$digest"
+          apksigner version
+          apksigner verify -Werr --verbose --print-certs app/build/outputs/apk/release/app-release.apk
           bash scripts/verify-release-apk.sh app/build/outputs/apk/release/app-release.apk "$digest" "$version"
