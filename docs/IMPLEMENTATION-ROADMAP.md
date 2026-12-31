@@ -92,3 +92,8 @@ Documentation-only improvements may proceed. Production, credentials, personal d
 - Status: VERIFIED (documentation only)
 - Acceptance/dependencies: Prior exact CI successful; no physical install claimed. Preserve signed release gate.
 - Reviewer: automated repository maintenance, 2026-12-25. Residual risk: no live device, production deployment or release qualification performed in this review.
+
+
+### US-UPD-008 — disposable same-signer increasing-version metadata rehearsal (2026-12-31)
+
+Existing US-UPD-001 / PDS-11 updater-first and approved US-UPD-002–007 signing qualification. Owner's 18:08–18:09 IST direction permits routine safe PRD implementation without repeat approval. Base `7040dee5fa5e2fb24d7926bdd54822b714973306`. Extend the existing disposable-key CI step to build two increasing versionCodes with the same ephemeral certificate and canonical package identity, verify both via the strict APK verifier, reject stale version and wrong expected signer, then restore the temporary CI checkout's version file. Neither signed APK is uploaded or published; no owner keys, installed device, production release, signing-policy change, or data-preservation claim. This is the package/version/signer metadata portion of the next rehearsal; actual same-signer installation, seeded data retention, wrong-key/downgrade/cancellation and signed update manifest remain outstanding. Verify exact workflow outcome.

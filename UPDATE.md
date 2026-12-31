@@ -44,3 +44,5 @@ The app does not currently implement runtime self-updating. APK distribution sho
 ## Release provenance
 
 The current workflow publishes an unsigned APK as a short-lived GitHub Actions artifact, not as a GitHub Release. Treat the artifact as a build output for controlled testing or deployment and verify the workflow run and commit before installation. A signed, versioned GitHub Release channel should be introduced before any automated distribution is enabled.
+
+The CI-only disposable signing rehearsal builds the current version and one higher versionCode using the same ephemeral key and verifies package, signer and version metadata. Neither signed test APK is distributed. Successful physical upgrade and data retention are separate acceptance gates.

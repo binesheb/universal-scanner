@@ -91,3 +91,41 @@ jobs:
           apksigner version
           apksigner verify -Werr --verbose --print-certs app/build/outputs/apk/release/app-release.apk
           bash scripts/verify-release-apk.sh app/build/outputs/apk/release/app-release.apk "$digest" "$version"
+          # Rehearse the next version using the same disposable certificate; neither APK is published.
+          # Restore the checked-out version file even if the second build or verification fails.
+          cp app/build/outputs/apk/release/app-release.apk "$work/baseline.apk"
+          cp app/build.gradle.kts "$work/app-build.gradle.kts"
+          trap 'cp "$work/app-build.gradle.kts" app/build.gradle.kts; rm -rf -- "$work"' EXIT
+          [[ "$version" =~ ^[1-9][0-9]*$ && "$version" -lt 2100000000 ]]
+          next=$((version + 1))
+          BASELINE_VERSION="$version" NEXT_VERSION="$next" python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          path = Path("app/build.gradle.kts")
+          baseline = os.environ["BASELINE_VERSION"]
+          next_version = os.environ["NEXT_VERSION"]
+          updated, count = re.subn(
+              rf"(?m)^(\s*versionCode\s*=\s*){re.escape(baseline)}(\s*)$",
+              lambda match: match.group(1) + next_version + match.group(2),
+              path.read_text(),
+          )
+          if count != 1:
+              raise SystemExit("Expected exactly one matching versionCode")
+          path.write_text(updated)
+          PY
+          gradle --no-daemon --stacktrace :app:assembleRelease
+          upgrade=app/build/outputs/apk/release/app-release.apk
+          bash scripts/verify-release-apk.sh "$upgrade" "$digest" "$next"
+          # A stale APK or a different expected signer must fail verification.
+          if bash scripts/verify-release-apk.sh "$work/baseline.apk" "$digest" "$next"; then
+              echo "Stale version unexpectedly accepted" >&2
+              exit 1
+          fi
+          wrong_digest="$(printf '%064d' 0)"
+          if bash scripts/verify-release-apk.sh "$upgrade" "$wrong_digest" "$next"; then
+              echo "Wrong signer unexpectedly accepted" >&2
+              exit 1
+          fi
+          echo "Disposable same-signer increasing-version metadata verified: $version -> $next"
+
