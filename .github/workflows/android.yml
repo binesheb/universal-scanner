@@ -51,24 +51,15 @@ jobs:
         run: gradle --no-daemon --stacktrace :app:lint
       - name: Build release APK
         run: gradle --no-daemon --stacktrace :app:assembleRelease
-      - name: Generate APK checksum
-        working-directory: app/build/outputs/apk/release
+      - name: Stage unsigned baseline APK
         run: |
-          apk="$(find . -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          test -n "$apk"
-          sha256sum "$(basename "$apk")" > SHA256SUMS.txt
-      - name: Verify APK checksum
-        working-directory: app/build/outputs/apk/release
-        run: sha256sum -c SHA256SUMS.txt
-      - name: Upload release APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: universal-scanner-release-apk
-          path: |
-            app/build/outputs/apk/release/*.apk
-            app/build/outputs/apk/release/SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
+          set -euo pipefail
+          stage="$RUNNER_TEMP/universal-scanner-unsigned"
+          mkdir -- "$stage"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$stage/"
+          cd "$stage"
+          sha256sum app-release-unsigned.apk > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - name: Verify disposable signed release build (not distributed)
         run: |
           set -euo pipefail
@@ -128,4 +119,15 @@ jobs:
               exit 1
           fi
           echo "Disposable same-signer increasing-version metadata verified: $version -> $next"
-
+      - name: Reverify staged unsigned APK checksum
+        working-directory: ${{ runner.temp }}/universal-scanner-unsigned
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Upload release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: universal-scanner-release-apk
+          path: |
+            ${{ runner.temp }}/universal-scanner-unsigned/app-release-unsigned.apk
+            ${{ runner.temp }}/universal-scanner-unsigned/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
